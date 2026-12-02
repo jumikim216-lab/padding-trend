@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# secrets (절대 올리지 말 것)
+.env
+*.key
+# run_all.py 가 다시 만드는 중간 결과 (headline_numbers.md 는 저장소에 포함)
+results/tables/
+results/summary.json
+# 배포용 압축 파일
+*.zip
