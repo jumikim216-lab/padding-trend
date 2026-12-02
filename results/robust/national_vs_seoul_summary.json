@@ -1,0 +1,86 @@
+{
+  "openmeteo_seoul_matches_existing_tavg_openmeteo_maxabs": 0.0,
+  "onset_dates_identical_across_temperature_sources": true,
+  "weights_pop2020_10k": {
+    "서울": 967,
+    "부산": 339,
+    "인천": 294,
+    "대구": 242,
+    "대전": 146,
+    "광주": 145
+  },
+  "weights_normalised": {
+    "서울": 0.4534,
+    "부산": 0.1589,
+    "인천": 0.1378,
+    "대구": 0.1135,
+    "대전": 0.0684,
+    "광주": 0.068
+  },
+  "onset_t7_median": {
+    "diff_mean": 0.8486712953660915,
+    "diff_min": 0.18528899604848803,
+    "diff_max": 1.2232536333802155,
+    "spearman_seoul_vs_national": 1.0,
+    "spearman_seoul_vs_equalweight": 1.0,
+    "order_OM서울": [
+      "트렌치코트",
+      "가디건",
+      "니트",
+      "플리스",
+      "경량패딩",
+      "코트",
+      "패딩",
+      "머플러",
+      "롱패딩"
+    ],
+    "order_OM전국가중": [
+      "트렌치코트",
+      "가디건",
+      "니트",
+      "플리스",
+      "경량패딩",
+      "코트",
+      "패딩",
+      "머플러",
+      "롱패딩"
+    ],
+    "order_identical": true
+  },
+  "surge_t": {
+    "diff_mean": 0.9111111111111097,
+    "diff_min": 0.5000000000000284,
+    "diff_max": 1.29999999999999,
+    "spearman_seoul_vs_national": 0.9833333333333333,
+    "spearman_seoul_vs_equalweight": 0.9833333333333333,
+    "order_OM서울": [
+      "가디건",
+      "니트",
+      "트렌치코트",
+      "경량패딩",
+      "플리스",
+      "코트",
+      "머플러",
+      "패딩",
+      "롱패딩"
+    ],
+    "order_OM전국가중": [
+      "가디건",
+      "트렌치코트",
+      "니트",
+      "경량패딩",
+      "플리스",
+      "코트",
+      "머플러",
+      "패딩",
+      "롱패딩"
+    ],
+    "order_identical": false
+  },
+  "kendall_W_onset_temperature_ranks": {
+    "KMA서울": 0.9275,
+    "OM서울": 0.9323,
+    "OM전국가중": 0.9323,
+    "OM전국동일": 0.9374
+  }
+}
