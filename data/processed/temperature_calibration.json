@@ -1,0 +1,64 @@
+{
+  "overlap_start": "2016-01-01",
+  "overlap_end": "2026-03-19",
+  "split_date": "2023-01-01",
+  "tavg": {
+    "a": 1.7412,
+    "b": 1.0014,
+    "n": 3731,
+    "r2": 0.9821,
+    "resid_sd": 1.445,
+    "raw_bias_om_minus_station": -1.758,
+    "raw_r": 0.991,
+    "oos": {
+      "n_train": 2557,
+      "n_test": 1174,
+      "a_train": 1.6551,
+      "b_train": 1.0075,
+      "mae_raw": 1.947,
+      "mae_calibrated": 1.074,
+      "bias_calibrated": -0.049
+    }
+  },
+  "tmin": {
+    "a": 2.0984,
+    "b": 0.9948,
+    "n": 3193,
+    "r2": 0.9867,
+    "resid_sd": 1.274,
+    "raw_bias_om_minus_station": -2.061,
+    "raw_r": 0.9933,
+    "oos": {
+      "n_train": 2019,
+      "n_test": 1174,
+      "a_train": 2.0297,
+      "b_train": 0.9989,
+      "mae_raw": 2.145,
+      "mae_calibrated": 0.946,
+      "bias_calibrated": -0.106
+    }
+  },
+  "tmax": {
+    "a": 1.1846,
+    "b": 1.0091,
+    "n": 2776,
+    "r2": 0.9875,
+    "resid_sd": 1.204,
+    "raw_bias_om_minus_station": -1.339,
+    "raw_r": 0.9937,
+    "oos": {
+      "n_train": 1602,
+      "n_test": 1174,
+      "a_train": 0.9605,
+      "b_train": 1.0285,
+      "mae_raw": 1.449,
+      "mae_calibrated": 1.002,
+      "bias_calibrated": 0.245
+    }
+  },
+  "day_counts_by_source": {
+    "station": 2650,
+    "station+openmeteo_cal": 1081,
+    "openmeteo_cal": 256
+  }
+}

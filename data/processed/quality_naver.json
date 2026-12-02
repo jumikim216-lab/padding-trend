@@ -1,0 +1,116 @@
+{
+  "temperature": {
+    "name": "temperature",
+    "rows": 3987,
+    "start": "2016-01-01",
+    "end": "2026-11-30",
+    "duplicate_dates": 0,
+    "missing_dates": 0,
+    "missing_date_examples": [],
+    "nan_per_column": {
+      "tmin": 1,
+      "tmax": 1
+    },
+    "source": "kma_asos"
+  },
+  "search": {
+    "name": "search/naver",
+    "rows": 3988,
+    "start": "2016-01-01",
+    "end": "2026-12-01",
+    "duplicate_dates": 0,
+    "missing_dates": 0,
+    "missing_date_examples": [],
+    "nan_per_column": {}
+  },
+  "merged": {
+    "name": "merged/naver",
+    "rows": 3987,
+    "start": "2016-01-01",
+    "end": "2026-11-30",
+    "duplicate_dates": 0,
+    "missing_dates": 0,
+    "missing_date_examples": [],
+    "nan_per_column": {
+      "tmin": 1,
+      "tmax": 1
+    }
+  },
+  "dates_only_in_temperature": 0,
+  "dates_only_in_search": 1,
+  "temperature_source_days": {
+    "kma_asos": 3987
+  },
+  "temperature_calibration": null,
+  "share_of_zero_days": {
+    "패딩": 0.0,
+    "코트": 0.0,
+    "경량패딩": 0.0,
+    "트렌치코트": 0.0,
+    "니트": 0.0,
+    "롱패딩": 0.0,
+    "머플러": 0.0,
+    "플리스": 0.0,
+    "가디건": 0.0,
+    "패딩_idx": 0.0,
+    "코트_idx": 0.0,
+    "경량패딩_idx": 0.0,
+    "트렌치코트_idx": 0.0,
+    "니트_idx": 0.0,
+    "롱패딩_idx": 0.0,
+    "머플러_idx": 0.0,
+    "플리스_idx": 0.0,
+    "가디건_idx": 0.0
+  },
+  "search_meta": {
+    "source": "naver_excel",
+    "files": [
+      "datalab_set1_패딩_코트_경량패딩_트렌치코트_니트.xlsx",
+      "datalab_set2_패딩_롱패딩_머플러_플리스_가디건.xlsx"
+    ],
+    "anchor_ratios": {
+      "datalab_set2_패딩_롱패딩_머플러_플리스_가디건.xlsx": 1.0,
+      "datalab_set2_패딩_롱패딩_머플러_플리스_가디건.xlsx__max_abs_diff_after_rescale": 0.0
+    },
+    "index_base_p99_padding_raw": 2.02843,
+    "spikes": {
+      "패딩": [
+        {
+          "date": "2016-10-31",
+          "value": 52.31378,
+          "rolling_median": 2.11516
+        },
+        {
+          "date": "2016-11-01",
+          "value": 100.0,
+          "rolling_median": 2.16166
+        }
+      ],
+      "코트": [
+        {
+          "date": "2019-06-11",
+          "value": 0.47761,
+          "rolling_median": 0.03673
+        }
+      ],
+      "경량패딩": [],
+      "트렌치코트": [],
+      "니트": [],
+      "롱패딩": [
+        {
+          "date": "2017-10-30",
+          "value": 61.60803,
+          "rolling_median": 4.34711
+        },
+        {
+          "date": "2020-04-28",
+          "value": 2.83036,
+          "rolling_median": 0.03491
+        }
+      ],
+      "머플러": [],
+      "플리스": [],
+      "가디건": []
+    }
+  }
+}
