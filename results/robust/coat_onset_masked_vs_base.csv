@@ -1,4 +1,4 @@
-season,onset_date_base,onset_date_masked,onset_t7_base,onset_t7_masked,date_changed
+﻿season,onset_date_base,onset_date_masked,onset_t7_base,onset_t7_masked,date_changed
 2016,2016-10-10,2016-10-10,15.41,15.41,False
 2017,2017-10-10,2017-10-10,18.36,18.36,False
 2018,2018-09-30,2018-09-30,17.54,17.54,False

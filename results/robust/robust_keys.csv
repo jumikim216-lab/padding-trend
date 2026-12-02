@@ -14,6 +14,3 @@ pad_surge_min,10.8
 pad_surge_max,12.5
 long_surge_min,-1.0
 long_surge_max,9.7
-loso_onset_order_same,8
-nat_surge_diff_min,0.5000000000000284
-nat_surge_diff_max,1.29999999999999
