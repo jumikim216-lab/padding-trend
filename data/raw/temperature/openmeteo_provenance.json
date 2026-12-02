@@ -1,0 +1,22 @@
+{
+  "source": "Open-Meteo Historical Weather API (reanalysis, best_match = ERA5/ERA5-Land family)",
+  "request_url": "https://archive-api.open-meteo.com/v1/archive?latitude=37.5714&longitude=126.9658&start_date=2016-01-01&end_date=2026-11-30&daily=temperature_2m_mean%2Ctemperature_2m_min%2Ctemperature_2m_max&timezone=Asia%2FSeoul",
+  "retrieved_at": "2026-12-02T14:49:58",
+  "grid_point_returned": {
+    "latitude": 37.57469,
+    "longitude": 126.96,
+    "elevation": 70.0,
+    "timezone": "Asia/Seoul"
+  },
+  "units": {
+    "time": "iso8601",
+    "temperature_2m_mean": "°C",
+    "temperature_2m_min": "°C",
+    "temperature_2m_max": "°C"
+  },
+  "rows": 3987,
+  "kma_keyless_attempts": {
+    "https://apihub.kma.go.kr/api/typ01/url/kma_sfcdd.php": "HTTP 401 유효한 인증키가 아닙니다",
+    "https://apis.data.go.kr/1360000/AsosDalyInfoService/getWthrDataList": "HTTP 401 SERVICE_KEY_IS_NULL"
+  }
+}
