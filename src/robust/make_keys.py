@@ -17,8 +17,6 @@ rows = {
     "pad_onset_min": L["패딩"]["onset_min"], "pad_onset_max": L["패딩"]["onset_max"],
     "pad_surge_min": L["패딩"]["surge_min"], "pad_surge_max": L["패딩"]["surge_max"],
     "long_surge_min": L["롱패딩"]["surge_min"], "long_surge_max": L["롱패딩"]["surge_max"],
-    "loso_onset_order_same": c["loso"]["n_drops_onset_order_same_as_base"],
-    "nat_surge_diff_min": n["surge_t"]["diff_min"], "nat_surge_diff_max": n["surge_t"]["diff_max"],
 }
 with open(R / "robust_keys.csv", "w", newline="", encoding="utf-8") as f:
     w = csv.writer(f); w.writerow(["key", "value"])
