@@ -153,7 +153,7 @@ def load_temperature(path: str | Path | None = None, verbose: bool = True) -> pd
         check_daily(df, f"temperature/{src}", verbose=verbose)
         return df
 
-    kma = sorted((RAW / "kma").glob("*.csv")) if (RAW / "kma").exists() else []
+    kma = sorted((RAW / "kma").glob("OBS_ASOS_DD_*.csv")) if (RAW / "kma").exists() else []
     om = _read_openmeteo()
     if kma:
         df = _dedupe_daily(pd.concat([_read_kma_csv(p) for p in kma], ignore_index=True))

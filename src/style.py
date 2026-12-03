@@ -3,12 +3,7 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 
-# 한글 글꼴 후보: macOS → Windows → Linux/Colab(나눔고딕, `apt-get install fonts-nanum`)
-FONT_CANDIDATES = [
-    "/System/Library/Fonts/AppleSDGothicNeo.ttc",
-    "C:/Windows/Fonts/malgun.ttf",
-    "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
-]
+FONT_PATH = "/System/Library/Fonts/AppleSDGothicNeo.ttc"
 
 # 품목별 고정 색 (얇은 옷 → 두꺼운 옷 순서, 차가운 색으로 갈수록 두꺼움)
 ITEM_COLORS = {
@@ -27,16 +22,12 @@ GRID_COLOR = "#E5E5E5"
 
 
 def setup():
-    import os
-    for path in FONT_CANDIDATES:
-        if not os.path.exists(path):
-            continue
-        try:
-            font_manager.fontManager.addfont(path)
-            mpl.rcParams["font.family"] = font_manager.FontProperties(fname=path).get_name()
-            break
-        except Exception:
-            pass
+    try:
+        font_manager.fontManager.addfont(FONT_PATH)
+        name = font_manager.FontProperties(fname=FONT_PATH).get_name()
+        mpl.rcParams["font.family"] = name
+    except Exception:
+        pass
     mpl.rcParams.update({
         "axes.unicode_minus": False,
         "figure.dpi": 110,

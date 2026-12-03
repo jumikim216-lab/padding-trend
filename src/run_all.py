@@ -36,7 +36,7 @@ from analysis import common as C, checks, onset, threshold, leadlag, holdout, sh
 def temperature_source() -> dict:
     """KMA ASOS 108(현재 사용) vs 이전 계열(Meteostat 관측 + 보정 Open-Meteo) 비교를 원자료에서 직접 계산."""
     kma = pd.concat([pd.read_csv(p, encoding="cp949", parse_dates=["일시"])
-                     for p in sorted((ROOT / "data/raw/kma").glob("*.csv"))], ignore_index=True)
+                     for p in sorted((ROOT / "data/raw/kma").glob("OBS_ASOS_DD_*.csv"))], ignore_index=True)
     kma = kma.rename(columns={"일시": "date", "평균기온(°C)": "kma"})[["date", "kma"]].drop_duplicates("date")
     met = pd.read_csv(ROOT / "data/raw/meteostat/47108_daily.csv.gz", header=None, parse_dates=[0],
                       names=["date", "tavg", "tmin", "tmax", "prcp", "snow", "wdir", "wspd", "wpgt", "pres", "tsun"])
