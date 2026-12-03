@@ -1,0 +1,38 @@
+{
+  "period_start": "2017-01",
+  "period_end": "2026-10",
+  "sales_vs_temp_levels": {
+    "pearson": {
+      "n": 118,
+      "r": -0.0977,
+      "p": 0.2927
+    },
+    "spearman": {
+      "n": 118,
+      "r": -0.0968,
+      "p": 0.297
+    }
+  },
+  "autumn_yoy_temp": {
+    "n": 34,
+    "r": -0.3204,
+    "p": 0.0647
+  },
+  "autumn_yoy_slope_pct_per_c": -1.5061,
+  "autumn_yoy_slope_ci95": [
+    -2.775,
+    0.152
+  ],
+  "autumn_yoy_n_years": 9,
+  "bootstrap_n": 1000,
+  "sales_vs_search_levels": {
+    "n": 118,
+    "r": 0.2972,
+    "p": 0.0011
+  },
+  "sales_vs_search_yoy": {
+    "n": 106,
+    "r": 0.3303,
+    "p": 0.0005
+  }
+}

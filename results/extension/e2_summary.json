@@ -1,0 +1,122 @@
+{
+  "패딩": {
+    "early_2004_2015": {
+      "n": 0,
+      "median": null,
+      "q1": null,
+      "q3": null,
+      "iqr": null
+    },
+    "late_2016_2025": {
+      "n": 10,
+      "median": 12.8357,
+      "q1": 10.6107,
+      "q3": 13.1179,
+      "iqr": 2.5071
+    },
+    "n_sparse": 0,
+    "n_missing_weeks": 12,
+    "n_excluded": 12,
+    "mann_whitney_p": null,
+    "theil_sen_per_decade": {
+      "temp_c": {
+        "slope": -1.0,
+        "low95": -4.5,
+        "high95": 3.9524
+      },
+      "dos_days": {
+        "slope": 0.0,
+        "low95": -45.0,
+        "high95": 33.3333
+      }
+    },
+    "trend_n": 10,
+    "naver_daily_median_c": 13.743,
+    "google_minus_naver_c": -0.9073,
+    "cache": {
+      "missing_windows": [
+        "2004-01-01~2008-12-31",
+        "2008-01-01~2012-12-31",
+        "2012-01-01~2016-12-31"
+      ],
+      "joins": [
+        {
+          "window_start": "2016-01-01",
+          "paired_positive_weeks": 0,
+          "scale": null
+        },
+        {
+          "window_start": "2019-01-01",
+          "paired_positive_weeks": 103,
+          "scale": 0.55
+        },
+        {
+          "window_start": "2021-12-01",
+          "paired_positive_weeks": 108,
+          "scale": 0.825
+        }
+      ],
+      "n_cached_windows": 3
+    }
+  },
+  "코트": {
+    "early_2004_2015": {
+      "n": 0,
+      "median": null,
+      "q1": null,
+      "q3": null,
+      "iqr": null
+    },
+    "late_2016_2025": {
+      "n": 10,
+      "median": 17.0643,
+      "q1": 15.525,
+      "q3": 17.4,
+      "iqr": 1.875
+    },
+    "n_sparse": 0,
+    "n_missing_weeks": 12,
+    "n_excluded": 12,
+    "mann_whitney_p": null,
+    "theil_sen_per_decade": {
+      "temp_c": {
+        "slope": -3.5143,
+        "low95": -10.0952,
+        "high95": 2.8095
+      },
+      "dos_days": {
+        "slope": 13.75,
+        "low95": -11.6667,
+        "high95": 33.3333
+      }
+    },
+    "trend_n": 10,
+    "naver_daily_median_c": 16.864,
+    "google_minus_naver_c": 0.2003,
+    "cache": {
+      "missing_windows": [
+        "2004-01-01~2008-12-31",
+        "2008-01-01~2012-12-31",
+        "2012-01-01~2016-12-31"
+      ],
+      "joins": [
+        {
+          "window_start": "2016-01-01",
+          "paired_positive_weeks": 0,
+          "scale": null
+        },
+        {
+          "window_start": "2019-01-01",
+          "paired_positive_weeks": 103,
+          "scale": 0.8947
+        },
+        {
+          "window_start": "2021-12-01",
+          "paired_positive_weeks": 108,
+          "scale": 1.0379
+        }
+      ],
+      "n_cached_windows": 3
+    }
+  }
+}

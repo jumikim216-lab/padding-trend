@@ -1,0 +1,7 @@
+﻿city,geo,median_onset_mmdd,median_onset_dos,median_onset_temp_c,temp_q1_c,temp_q3_c,temp_iqr_c,n_seasons,n_sparse,n_missing_weeks,excluded_sparse_city
+서울,KR-11,,,,,,,0,0,9,False
+부산,KR-26,,,,,,,0,0,9,False
+대구,KR-27,,,,,,,0,0,9,False
+인천,KR-28,,,,,,,0,0,9,False
+광주,KR-29,,,,,,,0,0,9,False
+대전,KR-30,,,,,,,0,0,9,False
