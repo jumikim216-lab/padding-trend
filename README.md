@@ -61,6 +61,7 @@ python src/run_all.py              # 약 1~3분
 | `data/` | 원자료와 가공 자료 ([`data/README.md`](data/README.md)) |
 | `figures/` | 보고서 그림 ([`figures/README.md`](figures/README.md)) |
 | `results/headline_numbers.md` | 핵심 숫자 (자동 생성) |
+| `src/extension/`, `results/extension/` | 확장 점검: 네이버 쇼핑인사이트 패딩 클릭 대 검색(2026), 통계청 온라인 의복 거래액 대 기온(월별). `python src/extension/run.py` (`src/run_all.py` 다음에 실행). 결과 설명은 [`results/extension/README_ko.md`](results/extension/README_ko.md) |
 
 ## 데이터 출처
 
@@ -68,6 +69,7 @@ python src/run_all.py              # 약 1~3분
 * **검색량**: 네이버 데이터랩 검색어트렌드, 일간, 전체 성별·연령, 2016-01-01 ~ 2026-12-01. <https://datalab.naver.com>
   값은 조회 기간 최댓값을 100으로 둔 상대 비율이며 실제 검색 횟수가 아닙니다.
 * 교차확인용: Google Trends(주간), Meteostat·Open-Meteo 기온 (자세한 내용은 `data/README.md`).
+* 확장 점검용: 네이버 데이터랩 쇼핑인사이트(여성의류 > 아우터 > 패딩, 일간 클릭 지수, 2025-12-03 ~ 2026-11-30), 통계청 KOSIS 온라인쇼핑동향조사 의복 거래액(월별, 2017-01 ~ 2026-10), 기상청 ASOS 6개 도시 일자료(`data/raw/kma/kma_asos_daily_temperature.csv`). Google Trends 시도별·2004~2015년 자료는 요청 제한(HTTP 429)으로 받지 못했습니다.
 
 ## 라이선스와 이용 조건
 
