@@ -7,7 +7,7 @@ Item columns (English names so plotting/code is font-safe):
     padding=패딩, coat=코트, light_padding=경량패딩, trench_coat=트렌치코트,
     knit=니트, muffler=머플러
 
-Run as a script to rebuild everything and print the data-quality report:
+Run as a script to rebuild the available sources and print data-quality reports:
     .venv/bin/python -I src/load_data.py
 """
 from __future__ import annotations
@@ -375,17 +375,20 @@ def build_merged_naver_weekly(save: bool = True, verbose: bool = True, daily: pd
 
 
 # ----------------------------------------------------------------- Naver
-def _read_naver_excel(path: Path) -> pd.DataFrame:
+def _read_naver_excel(path: Path) -> pd.DataFrame | None:
     """Naver DataLab 검색어트렌드 web export (.xlsx/.csv): some title/condition rows,
     then a header row containing '날짜' followed by the group names. Some exports
     repeat a 날짜 column before every group (날짜, 패딩, 날짜, 코트, ...); both
-    layouts are handled - each value column takes the nearest 날짜 column to its left."""
+    layouts are handled - each value column takes the nearest 날짜 column to its left.
+    A Shopping Insight sheet returns None."""
     raw = (pd.read_excel(path, header=None) if path.suffix.lower() in (".xlsx", ".xls")
            else pd.read_csv(path, header=None, encoding="utf-8-sig"))
     hdr_rows = [i for i in range(len(raw)) if any(str(v).strip() == "날짜" for v in raw.iloc[i].values)]
     if not hdr_rows:
         raise ValueError(f"{path.name}: no header row with '날짜'")
     h = hdr_rows[0]
+    if raw.iloc[:h, 0].astype(str).str.contains("쇼핑인사이트", regex=False).any():
+        return None
     header = [str(v).strip() for v in raw.iloc[h].values]
     body = raw.iloc[h + 1:].reset_index(drop=True)
     series, date_ci = {}, None
@@ -412,15 +415,20 @@ def _load_naver(verbose=True) -> pd.DataFrame:
         src = "naver_api"
     else:
         files = sorted(p for p in ndir.glob("*") if p.suffix.lower() in (".xlsx", ".xls", ".csv")
-                       and not p.name.startswith(("~", "api_")))
+                       and not p.name.lower().startswith(("~", "api_", "naver_shopping_insight")))
+        exports = []
+        for p in files:
+            frame = _read_naver_excel(p)
+            if frame is not None:
+                exports.append((p, frame))
+        files = [p for p, _ in exports]
         if not files:
             raise FileNotFoundError(
                 "No Naver data. Either set NAVER_CLIENT_ID/NAVER_CLIENT_SECRET and run "
                 "src/fetch_naver_api.py, or put DataLab web exports (.xlsx) in data/raw/naver/.")
-        frames = [_read_naver_excel(p) for p in files]
-        df = frames[0]
+        df = exports[0][1]
         anchor_ratios = {}
-        for p_, f in zip(files[1:], frames[1:]):
+        for p_, f in exports[1:]:
             # each DataLab download is normalised on its own; put it on file 1's scale
             # via the anchor: median of anchor_file1 / anchor_fileN on days where both > 0.05
             if ANCHOR in df and ANCHOR in f:
@@ -547,6 +555,13 @@ def build_merged(source: str = "google", save: bool = True, verbose: bool = True
 if __name__ == "__main__":
     import sys
     for src in (sys.argv[1:] or ["google", "naver"]):
+        if src == "google" and not any((RAW / "google" / "daily").glob("*/*.csv")):
+            bundled = [PROC / f"merged_google{suffix}.csv" for suffix in ("", "_weekly")]
+            for path in bundled:
+                if not path.is_file():
+                    raise FileNotFoundError(path)
+            print("[google] raw daily windows absent; using existing data/processed/merged_google{,_weekly}.csv")
+            continue
         try:
             m = build_merged(src)
             print("  share of zero days:", m.attrs["quality"]["share_of_zero_days"])
