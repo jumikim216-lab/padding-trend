@@ -6,7 +6,7 @@ import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).resolve().par
 from _common import Flow, YES, NO, INK
 
 W, H = 16.0, 22.3
-f = Flow(W, H, fs=11.5)
+f = Flow(W, H, fs=12.5)
 cx = 6.4
 bw = 8.6
 P = f.port
@@ -17,10 +17,10 @@ f.node("init", "process", cx, 3.8, bw, 1.3, "LOWESS 곡선 맞추기 (frac = 0.3
 f.node("fit", "process", cx, 5.6, bw, 1.45,
        "눈금마다 1℃ 추워질 때 증가량(기울기)\n계산 후 1℃ 폭으로 평활")
 f.node("sse", "process", cx, 7.5, bw, 1.4, "최대값 ← -∞\nT ← 가장 낮은 내부 눈금 (양 끝 1℃ 넘게 안쪽만)")
-f.node("d_min", "decision", cx, 9.6, 8.0, 2.0, "증가량(T) > 최대값 ?\n(같으면 먼저 본 낮은 기온 유지)")
+f.node("d_min", "decision", cx, 9.6, 8.0, 2.0, "증가량(T) > 최대값 ?\n(같으면 낮은 기온 유지)")
 f.node("save", "process", 13.4, 9.6, 4.2, 1.15, "급증 기온 ← T\n최대값 ← 증가량(T)")
 f.node("inc", "process", cx, 11.75, bw, 0.95, "T ← T + 0.1℃ (한 눈금 더 따뜻한 쪽)")
-f.node("d_last", "decision", cx, 13.8, 8.0, 2.0, "T > 가장 높은 내부 눈금 ?\n(마지막 눈금까지 확인)")
+f.node("d_last", "decision", cx, 13.8, 8.0, 2.0, "T > 가장 높은 내부 눈금 ?\n(마지막 눈금까지)")
 f.node("boot", "process", cx, 16.15, bw, 1.45,
        "부트스트랩: 10개 시즌을 복원추출 1000회\n표본마다 위 탐색을 다시 해서 급증 기온 기록")
 f.node("ci", "process", cx, 18.1, bw, 1.4, "95% 신뢰구간\n= 급증 기온 1000개의 2.5% · 97.5% 백분위")
