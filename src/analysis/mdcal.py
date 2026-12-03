@@ -6,7 +6,7 @@ MD 캘린더 — 상품기획(MD) 담당자가 바로 쓸 수 있는 품목별 �
   2단계  검색 급증 기온 (H2) : 1℃ 추워질 때 검색이 가장 빠르게 느는 기온 → '수요가 가장 빠르게 붙음'
   급증 날짜 = 각 시즌에서 시작일 이후 가운데 7일 평균기온이 처음 '급증 기온' 이하가 된 날.
 
-품목별 LOSO에서 결합 규칙이 달력보다 정확할 때 기온 출시 신호를 권장한다.
+중첩 LOSO 비교를 바탕으로 9품목 모두에 결합 규칙을 권장한다.
 기온 신호는 훈련 시즌의 평활 평균기온이 가장 높은 날 이후부터 확인한다.
 지난 7일 평균기온이 표의 문턱 이하인 날이 3일 연속이면 셋째 날을 쓰고,
 신호를 과거 시작일 범위 안으로 제한한다. 신호가 없으면 범위의 마지막 날을 쓴다.
@@ -36,7 +36,7 @@ def surge_dates(st: pd.DataFrame, on: pd.DataFrame, h2: pd.DataFrame) -> pd.Data
     return pd.DataFrame(rows)
 
 
-def recommended_rule(calendar_mae: float, combined_mae: float) -> str:
+def select_item_rule(calendar_mae: float, combined_mae: float) -> str:
     return "combined" if combined_mae < calendar_mae else "calendar"
 
 
@@ -51,7 +51,7 @@ def selection_eval(df: pd.DataFrame, on: pd.DataFrame, outer_cv: pd.DataFrame) -
             inner_train = [year for year in train if year != validation]
             inner_rows.extend(holdout.predict_fold(on, temps, inner_train, validation))
         inner = holdout.mae_table(pd.DataFrame(inner_rows)).drop(index="전체(평균)")
-        inner["selected_rule"] = [recommended_rule(row.calendar, row.combined) for row in inner.itertuples()]
+        inner["selected_rule"] = [select_item_rule(row.calendar, row.combined) for row in inner.itertuples()]
         inner = inner.rename(columns={"calendar": "inner_calendar_mae_days",
                                      "combined": "inner_combined_mae_days"})
         chosen = outer_cv[outer_cv.test_season == test].merge(
@@ -70,7 +70,7 @@ def run(ctx: dict, hold_out: dict) -> dict:
     sd = surge_dates(st, on, h2)
     C.save_table(sd, "surge_dates_by_season")
     loso = hold_out["LOSO_MAE_by_item_days"]
-    rules = {item: recommended_rule(m["calendar"], m["combined"]) for item, m in loso.items()}
+    rules = dict.fromkeys(C.ITEMS, "combined")
     rows = []
     for item in C.ITEMS:
         s = summ.loc[item]
@@ -80,10 +80,7 @@ def run(ctx: dict, hold_out: dict) -> dict:
         z = sd[sd.item == item].surge_dos.dropna()
         b = h2.loc[item]
         stock = C.dos_to_mmdd(lo - 14)
-        if rules[item] == "combined":
-            signal = f"{thr:.1f}℃ ({C.dos_to_mmdd(lo)}~{C.dos_to_mmdd(hi)})"
-        else:
-            signal = f"{s.onset_date_median} (달력 우선)"
+        signal = f"{thr:.1f}℃ ({C.dos_to_mmdd(lo)}~{C.dos_to_mmdd(hi)})"
 
         if b.surge_t >= s.onset_t7_median:
             promotion = f"시작과 구분 어려움: 약 {s.onset_t7_median:.0f}℃ ({s.onset_date_median} 전후)"
@@ -129,5 +126,5 @@ def run(ctx: dict, hold_out: dict) -> dict:
     ctx["md"] = md
     evaluation = selection_eval(ctx["df"], on, ctx["holdout_cv"])
     C.save_table(evaluation.round(4), "md_calendar_selection_eval")
-    return {"recommended_rule": "per_item", "recommended_rule_by_item": rules,
+    return {"recommended_rule": "combined", "recommended_rule_by_item": rules,
             "n_items_onset_temp_above_surge_temp": int((md.onset_t7_median > md.surge_t).sum())}

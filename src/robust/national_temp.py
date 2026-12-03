@@ -1,13 +1,14 @@
 """
 한계 2 점검: 서울 한 지점 기온 대신 '전국(6대 도시 인구가중) 기온'을 쓰면 결론이 바뀌는가?
 ==========================================================================
-- Open-Meteo 과거 기상 API(재분석 자료, 키 없음)에서 6개 도시 일평균기온 2016-01-01~2026-11-30을 받는다.
+- 저장된 6개 도시의 일평균기온(2016-01-01~2026-11-30)을 우선 사용한다.
+- 자료가 없는 도시만 Open-Meteo 과거 기상 API(재분석 자료, 키 없음)에서 받는다.
 - Open-Meteo는 관측소(KMA ASOS)와 차이가 있으므로, '관측소 vs 재분석'이 아니라
   같은 Open-Meteo 안에서 (i) 서울 vs (ii) 전국 가중평균을 비교한다(상대 비교).
 - 검색 시작 기온(onset30_t7 중앙값)과 급증 기온(LOWESS 기울기 최대)을 src/analysis 의 같은 함수로 다시 계산.
 - 검색 시작 '날짜'는 검색 자료만으로 정해지므로 기온 자료를 바꿔도 변하지 않는다(코드로 확인).
 실행: .venv/bin/python -I src/robust/national_temp.py   (프로젝트 최상위에서)
-받은 원자료는 results/robust/raw/ 에 저장하고, 있으면 다시 받지 않는다.
+도시별 캐시(results/robust/raw/) 또는 동봉 openmeteo_6city_daily.csv에서 읽으면 오프라인으로 실행된다.
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ from src.analysis import threshold as T         # noqa: E402
 
 OUT = ROOT / "results" / "robust"
 RAW = OUT / "raw"
+BUNDLED = OUT / "openmeteo_6city_daily.csv"
 URL = "https://archive-api.open-meteo.com/v1/archive"
 START, END = "2016-01-01", "2026-11-30"
 
@@ -47,10 +49,12 @@ CITIES = {
 POP_2020_10K = {"서울": 967, "부산": 339, "인천": 294, "대구": 242, "대전": 146, "광주": 145}
 
 
-def fetch_city(name, lat, lon):
+def fetch_city(name, lat, lon, bundled):
     f = RAW / f"openmeteo_{name}.csv"
     if f.exists():
         return pd.read_csv(f, parse_dates=["date"]).set_index("date")["tavg"]
+    if name in bundled:
+        return bundled[name].rename("tavg")
     params = {"latitude": lat, "longitude": lon, "start_date": START, "end_date": END,
               "daily": "temperature_2m_mean", "timezone": "Asia/Seoul"}
     for k in range(4):
@@ -95,11 +99,14 @@ def results_with(df_base, tavg: pd.Series, label: str):
 
 def main():
     RAW.mkdir(parents=True, exist_ok=True)
-    temps = pd.DataFrame({n: fetch_city(n, *ll) for n, ll in CITIES.items()})
+    bundled = (pd.read_csv(BUNDLED, parse_dates=["date"]).set_index("date")
+               if BUNDLED.is_file() else pd.DataFrame())
+    temps = pd.DataFrame({name: fetch_city(name, lat, lon, bundled)
+                          for name, (lat, lon) in CITIES.items()})
     w = pd.Series(POP_2020_10K, dtype=float); w = w / w.sum()
     temps["전국_인구가중"] = (temps[list(CITIES)] * w).sum(axis=1)
     temps["전국_동일가중"] = temps[list(CITIES)].mean(axis=1)
-    temps.round(3).to_csv(OUT / "openmeteo_6city_daily.csv", encoding="utf-8-sig")
+    temps.round(3).to_csv(BUNDLED, encoding="utf-8-sig")
 
     base = C.load_daily()
     # 점검: 우리가 받은 Open-Meteo 서울이 기존 merged_naver.csv 의 tavg_openmeteo 와 같은가

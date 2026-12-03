@@ -5,7 +5,7 @@
 - `.venv/bin/python -I src/robust/national_temp.py` → 한계 2 (서울 한 지점)
 - `.venv/bin/python -I src/robust/coat_and_loso.py` → 한계 5 (코트 동음이의어), 한계 4 (시즌 10개)
 
-두 스크립트 모두 다시 돌려도 같은 값이 나온다. 무작위 추출은 쓰지 않는다. Open-Meteo 원자료는 `raw/`에 저장해 두고 있으면 다시 받지 않는다.
+두 스크립트 모두 다시 돌려도 같은 값이 나온다. 무작위 추출은 쓰지 않는다. 6도시 재분석 기온은 `raw/openmeteo_<도시>.csv` 캐시 또는 동봉한 `openmeteo_6city_daily.csv`에서 읽는다. 두 곳 모두에 자료가 없는 도시만 Open-Meteo에서 받는다. 동봉 CSV를 사용하면 인터넷 없이 실행할 수 있다.
 
 ## A. 서울 기온 대신 전국 기온을 쓰면? (한계 2)
 
