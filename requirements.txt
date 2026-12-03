@@ -5,5 +5,7 @@ statsmodels==0.15.0
 matplotlib==3.11.2
 openpyxl==3.1.5
 patsy==1.0.3
+requests==2.34.2
+pytrends==4.9.2
 # 노트북을 내 컴퓨터에서 실행할 때만 필요 (Colab에는 이미 있음)
 # jupyter
