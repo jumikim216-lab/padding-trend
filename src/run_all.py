@@ -100,7 +100,10 @@ def headline_md(R: dict, ctx: dict) -> str:
              f"n={a['actual_minus_calendar_vs_anomaly']['n']})")
     L.append(f"- 기온 규칙 이점 vs |편차|: 기울기 {a['temp_advantage_vs_abs_anomaly']['slope_days_per_c']:.2f}일/℃ "
              f"(95% CI {a['temp_advantage_vs_abs_anomaly']['slope_ci_season_cluster'][0]:.2f}~{a['temp_advantage_vs_abs_anomaly']['slope_ci_season_cluster'][1]:.2f})")
-    L.append(f"- MD 캘린더 권장 규칙: {R['md_calendar']['recommended_rule']}")
+    rules = R["md_calendar"]["recommended_rule_by_item"]
+    combined = ", ".join(item for item in md["품목"] if rules[item] == "combined")
+    calendar = ", ".join(item for item in md["품목"] if rules[item] == "calendar")
+    L.append(f"- MD 캘린더 권장 규칙 — 결합: {combined} / 달력 우선: {calendar}")
     L += ["", "## 가설 판정", *[f"- {k}: {v}" for k, v in R["verdicts"].items() if k.startswith("H") and "_" not in k]]
     return "\n".join(L) + "\n"
 

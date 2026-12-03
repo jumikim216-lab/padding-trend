@@ -6,18 +6,18 @@ MD 캘린더 — 상품기획(MD) 담당자가 바로 쓸 수 있는 품목별 �
   2단계  검색 급증 기온 (H2) : 1℃ 추워질 때 검색이 가장 빠르게 느는 기온 → '수요가 가장 빠르게 붙음'
   급증 날짜 = 각 시즌에서 시작일 이후 가운데 7일 평균기온이 처음 '급증 기온' 이하가 된 날.
 
-권장 규칙은 검증(holdout) 결과로 자동으로 정한다(숫자를 손으로 넣지 않는다).
-  - LOSO MAE 가 최저인 규칙과 1일 이내인 규칙들 = '사실상 동률'
-  - 결합 규칙(달력 창 + 기온 신호)이 동률 안에 있고, 동시에
-    '따뜻한 해에는 시작이 늦어진다'(실제−달력 vs 기온 편차, 시즌 군집 p<0.05)가 확인되면
-    → 결합 규칙을 권장. 아니면 달력 규칙만 권장.
+품목별 LOSO에서 결합 규칙이 달력보다 정확할 때 기온 출시 신호를 권장한다.
+기온 신호는 훈련 시즌의 평활 평균기온이 가장 높은 날 이후부터 확인한다.
+지난 7일 평균기온이 표의 문턱 이하인 날이 3일 연속이면 셋째 날을 쓰고,
+신호를 과거 시작일 범위 안으로 제한한다. 신호가 없으면 범위의 마지막 날을 쓴다.
+근거 등급에는 오차 개선 폭과 급증 기온 신뢰구간 폭을 함께 반영한다.
 """
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 
-from . import common as C
+from . import common as C, holdout
 
 
 def surge_dates(st: pd.DataFrame, on: pd.DataFrame, h2: pd.DataFrame) -> pd.DataFrame:
@@ -36,16 +36,41 @@ def surge_dates(st: pd.DataFrame, on: pd.DataFrame, h2: pd.DataFrame) -> pd.Data
     return pd.DataFrame(rows)
 
 
+def recommended_rule(calendar_mae: float, combined_mae: float) -> str:
+    return "combined" if combined_mae < calendar_mae else "calendar"
+
+
+def selection_eval(df: pd.DataFrame, on: pd.DataFrame, outer_cv: pd.DataFrame) -> pd.DataFrame:
+    """외부 시험 시즌을 제외하고 내부 LOSO로만 품목별 규칙을 선택한다."""
+    temps = {year: holdout._season_temp(df, year) for year in C.SEASONS}
+    folds = []
+    for test in C.SEASONS:
+        train = [year for year in C.SEASONS if year != test]
+        inner_rows = []
+        for validation in train:
+            inner_train = [year for year in train if year != validation]
+            inner_rows.extend(holdout.predict_fold(on, temps, inner_train, validation))
+        inner = holdout.mae_table(pd.DataFrame(inner_rows)).drop(index="전체(평균)")
+        inner["selected_rule"] = [recommended_rule(row.calendar, row.combined) for row in inner.itertuples()]
+        inner = inner.rename(columns={"calendar": "inner_calendar_mae_days",
+                                     "combined": "inner_combined_mae_days"})
+        chosen = outer_cv[outer_cv.test_season == test].merge(
+            inner[["selected_rule", "inner_calendar_mae_days", "inner_combined_mae_days"]].reset_index(),
+            left_on=["item", "model"], right_on=["item", "selected_rule"],
+        )
+        folds.append(chosen)
+    return pd.concat(folds, ignore_index=True)[[
+        "test_season", "item", "selected_rule", "inner_calendar_mae_days",
+        "inner_combined_mae_days", "predicted_date", "actual_date", "error_days", "abs_error_days",
+    ]]
+
+
 def run(ctx: dict, hold_out: dict) -> dict:
     st, on, h2, summ = ctx["st"], ctx["onsets"], ctx["h2"], ctx["h1_summary"].set_index("item")
-    cv = ctx["holdout_cv"]
     sd = surge_dates(st, on, h2)
     C.save_table(sd, "surge_dates_by_season")
     loso = hold_out["LOSO_MAE_by_item_days"]
-    tied = hold_out["LOSO_tied_within_1day"]
-    warm_delay = hold_out["anomaly_tests"]["actual_minus_calendar_vs_anomaly"]
-    use_combined = ("combined" in tied) and warm_delay["p_season_cluster"] < 0.05
-    rule = "combined" if use_combined else "calendar"
+    rules = {item: recommended_rule(m["calendar"], m["combined"]) for item, m in loso.items()}
     rows = []
     for item in C.ITEMS:
         s = summ.loc[item]
@@ -55,11 +80,26 @@ def run(ctx: dict, hold_out: dict) -> dict:
         z = sd[sd.item == item].surge_dos.dropna()
         b = h2.loc[item]
         stock = C.dos_to_mmdd(lo - 14)
-        if use_combined:
-            signal = (f"재고 입고 {stock}까지(가장 이른 시작일 2주 전) → 판촉 개시: 지난 7일 평균기온 ≤ {thr:.1f}℃ 가 3일 연속인 날 "
-                      f"(단 {C.dos_to_mmdd(lo)}~{C.dos_to_mmdd(hi)} 안에서; 그 전에 오면 {C.dos_to_mmdd(lo)}, 끝까지 없으면 {C.dos_to_mmdd(hi)})")
+        if rules[item] == "combined":
+            signal = f"{thr:.1f}℃ ({C.dos_to_mmdd(lo)}~{C.dos_to_mmdd(hi)})"
         else:
-            signal = f"재고 입고 {stock}까지 → 판촉 개시 {C.dos_to_mmdd(s.onset_dos_median)}(시작일 중앙값)"
+            signal = f"{s.onset_date_median} (달력 우선)"
+
+        if b.surge_t >= s.onset_t7_median:
+            promotion = f"시작과 구분 어려움: 약 {s.onset_t7_median:.0f}℃ ({s.onset_date_median} 전후)"
+        else:
+            promotion = f"{s.onset_t7_median:.1f} → {b.surge_t:.1f}℃"
+            if len(z):
+                promotion += f" ({s.onset_date_median}~{C.dos_to_mmdd(z.median())})"
+
+        gain = loso[item]["calendar"] - loso[item]["combined"]
+        ci_width = round(b.surge_ci_hi, 4) - round(b.surge_ci_lo, 4)
+        if gain < 0 or ci_width > 8:
+            strength = "약"
+        elif gain >= 1 and ci_width <= 5:
+            strength = "강"
+        else:
+            strength = "중"
         rows.append({
             "품목": item,
             "검색 시작 기온(중앙값, IQR) ℃": f"{s.onset_t7_median:.1f} ({s.onset_t7_q1:.1f}~{s.onset_t7_q3:.1f})",
@@ -67,11 +107,12 @@ def run(ctx: dict, hold_out: dict) -> dict:
             "검색 급증 기온(95% CI) ℃": f"{b.surge_t:.1f} ({b.surge_ci_lo:.1f}~{b.surge_ci_hi:.1f})",
             "급증 날짜(중앙값, 범위)": (f"{C.dos_to_mmdd(z.median())} ({C.dos_to_mmdd(z.min())}~{C.dos_to_mmdd(z.max())})"
                                  if len(z) else "시즌 내 미도달"),
+            "재고 입고 완료": stock,
             "권장 출시 신호": signal,
-            "권장 프로모션 구간": (f"기온 {s.onset_t7_median:.1f}℃ → {b.surge_t:.1f}℃ 구간 "
-                             f"(대략 {s.onset_date_median} ~ {C.dos_to_mmdd(z.median()) if len(z) else '12-31'}), 급증 기온 이후 최고점 {s.peak_date_median}"),
-            "근거": (f"LOSO 시작일 오차(일): 달력 {loso[item]['calendar']:.1f}, 기온 {loso[item]['temperature']:.1f}, "
-                   f"결합 {loso[item]['combined']:.1f}; 시즌 {int(s.n_seasons)}개"),
+            "권장 프로모션 구간": promotion,
+            "근거": strength,
+            "LOSO 오차": (f"달력 {loso[item]['calendar']:.1f}, 기온 {loso[item]['temperature']:.1f}, "
+                         f"결합 {loso[item]['combined']:.1f} (일); 시즌 {int(s.n_seasons)}개"),
             # 숫자 열 (그림·검증용)
             "onset_t7_median": s.onset_t7_median, "onset_t7_q1": s.onset_t7_q1, "onset_t7_q3": s.onset_t7_q3,
             "onset_dos_median": s.onset_dos_median, "onset_dos_min": s.onset_dos_min, "onset_dos_max": s.onset_dos_max,
@@ -86,6 +127,7 @@ def run(ctx: dict, hold_out: dict) -> dict:
     C.save_table(md[["품목", "검색 시작 기온(중앙값, IQR) ℃", "시작 날짜(중앙값, 범위)",
                      "검색 급증 기온(95% CI) ℃", "급증 날짜(중앙값, 범위)"]], "item_onset_table")
     ctx["md"] = md
-    return {"recommended_rule": rule, "reason": {"LOSO_tied_within_1day": tied,
-                                                  "warm_autumn_delay_p_cluster": warm_delay["p_season_cluster"]},
+    evaluation = selection_eval(ctx["df"], on, ctx["holdout_cv"])
+    C.save_table(evaluation.round(4), "md_calendar_selection_eval")
+    return {"recommended_rule": "per_item", "recommended_rule_by_item": rules,
             "n_items_onset_temp_above_surge_temp": int((md.onset_t7_median > md.surge_t).sum())}

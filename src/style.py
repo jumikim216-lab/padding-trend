@@ -1,4 +1,6 @@
 """공통 그래프 스타일: 모든 그림은 이 모듈을 import 해서 같은 글꼴·색·크기로 그린다."""
+from pathlib import Path
+
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
@@ -22,12 +24,13 @@ GRID_COLOR = "#E5E5E5"
 
 
 def setup():
-    try:
+    if Path(FONT_PATH).is_file():
         font_manager.fontManager.addfont(FONT_PATH)
-        name = font_manager.FontProperties(fname=FONT_PATH).get_name()
-        mpl.rcParams["font.family"] = name
-    except Exception:
-        pass
+        mpl.rcParams["font.family"] = font_manager.FontProperties(fname=FONT_PATH).get_name()
+    else:
+        installed = {font.name for font in font_manager.fontManager.ttflist}
+        preferred = ("Malgun Gothic", "NanumGothic", "Nanum Gothic", "Noto Sans CJK KR", "Noto Sans KR")
+        mpl.rcParams["font.family"] = next((name for name in preferred if name in installed), "DejaVu Sans")
     mpl.rcParams.update({
         "axes.unicode_minus": False,
         "figure.dpi": 110,

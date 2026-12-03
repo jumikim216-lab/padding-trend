@@ -46,6 +46,7 @@ python src/run_all.py              # 약 1~3분
 ```
 
 `results/headline_numbers.md`, `results/summary.json`, `results/tables/*.csv`, `figures/fig_*.png`가 다시 만들어집니다. 난수 시드가 고정되어 있어 같은 숫자가 나옵니다.
+표 6의 MD 캘린더(`results/tables/md_calendar.csv`)를 재생성하려면 저장소 루트에서 `python src/run_all.py`를 실행합니다.
 설명용 그림은 `python src/viz/<파일>.py`로 하나씩 다시 그릴 수 있습니다.
 
 ## 폴더 구성
