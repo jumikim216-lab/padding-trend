@@ -20,37 +20,35 @@ MONTH_TICKS = [C.date_to_dos(f"2021-{m:02d}-01") for m in (7, 8, 9, 10, 11, 12)]
 
 def fig_timeseries(df: pd.DataFrame):
     """10년 시계열. 이중 y축 대신 위(기온)·아래(검색) 두 칸으로 나눈다(같은 x축)."""
-    fig, (a1, a2) = plt.subplots(2, 1, figsize=(6.6, 4.8), sharex=True, gridspec_kw={"height_ratios": [1, 1.3]})
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(6.8, 3.25), sharex=True, gridspec_kw={"height_ratios": [1, 1.3]})
     a1.plot(df.index, df["tavg"], color="#BBBBBB", lw=0.4, label="일평균기온")
     a1.plot(df.index, C.ma7_center(df["tavg"]), color=style.TEMP_COLOR, lw=0.9, label="7일 평균")
-    a1.set_ylabel("기온 (℃)", fontsize=11.5)
+    a1.set_ylabel("기온 (℃)", fontsize=10)
     a1.set_title("서울 일평균기온과 아우터 검색지수, 2016-01-01 ~ 2026-11-30", fontsize=12)
-    a1.legend(loc="lower left", ncol=2, fontsize=11.5, frameon=True, framealpha=0.92, edgecolor="none")
+    a1.legend(loc="lower left", ncol=2, fontsize=10, frameon=True, framealpha=0.92, edgecolor="none")
     top = 0
     for it in ["패딩", "코트", "경량패딩"]:
         m = C.ma7_center(C.item_series(df, it))
         top = max(top, m.max())
         a2.plot(df.index, m, lw=0.8, color=style.ITEM_COLORS[it], label=it)
-    a2.set_ylabel("검색지수(7일 평균)", fontsize=11.5)
+    a2.set_ylabel("검색지수(7일 평균)", fontsize=10)
     a2.set_ylim(0, top * 1.15)
     # 날씨와 무관한 '코트' 6월 급증 (스포츠 코트 등 동음이의어 추정, 시즌 창을 7/1 부터로 정한 이유)
     cj = C.ma7_center(C.item_series(df, "코트")).loc["2021-06-01":"2021-07-15"]
     a2.annotate(f"코트 {cj.idxmax():%Y-%m} 비계절 급증", xy=(cj.idxmax(), cj.max()),
-                xytext=(cj.idxmax() - pd.Timedelta(days=900), top * 0.55), fontsize=11.5,
+                xytext=(cj.idxmax() - pd.Timedelta(days=900), top * 0.55), fontsize=10,
                 arrowprops=dict(arrowstyle="->", color="black", lw=0.8))
     sp = df[df["패딩_spike"].astype(bool)]
     for d in sp.index:
         a2.annotate("", xy=(d, top * 1.05), xytext=(d, top * 1.13), arrowprops=dict(arrowstyle="->", color="black", lw=0.8))
     a2.text(sp.index[0] + pd.Timedelta(days=45), top * 1.08,
             f"패딩 이상치 {len(sp)}일: 평균에서 제외",
-            fontsize=11.5, va="center")
-    a2.legend(loc="upper right", ncol=1, fontsize=11.5)
-    for a in (a1, a2): a.tick_params(labelsize=11.5)
+            fontsize=10, va="center")
+    a2.legend(loc="upper right", ncol=3, fontsize=10, columnspacing=0.9, handlelength=1.6)
+    for a in (a1, a2): a.tick_params(labelsize=10)
     a2.xaxis.set_major_locator(mdates.YearLocator()); a2.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
-    a2.set_xlabel("날짜", fontsize=11.5)
     a2.set_xlim(df.index.min(), df.index.max())
-    a2.tick_params(axis="x", labelrotation=45)
-    fig.tight_layout()
+    fig.tight_layout(pad=0.6, h_pad=0.65)
     style.save(fig, "fig_timeseries")
 
 
@@ -131,28 +129,28 @@ LADDER_XLIM = (30, -2)      # 롱패딩 급증 CI 하한(약 −1℃)까지만 �
 
 def fig_ladder(md: pd.DataFrame):
     """시그니처 그림 '아우터 사다리': 품목마다 두 표시
-       ○ 검색 시작 기온 (중앙값, 막대 = 10시즌 IQR)   ● 검색 급증 기온 (점, 막대 = 95% CI)"""
+       ○ 검색 시작 기온 (중앙값·10시즌 IQR)   ● 검색 급증 기온 (점, 막대 = 95% CI)"""
     d = md.sort_values("onset_t7_median").reset_index(drop=True)      # 아래 = 늦게(추울 때) 시작
-    fig, ax = plt.subplots(figsize=(7.2, 5.5))
-    fig.subplots_adjust(left=0.15, right=0.66, bottom=0.28, top=0.89)
+    fig, ax = plt.subplots(figsize=(7.2, 2.75))
+    fig.subplots_adjust(left=0.13, right=0.77, bottom=0.17, top=0.75)
     for i, r in d.iterrows():
         col = style.ITEM_COLORS[r["품목"]]
         y1, y2 = i + 0.17, i - 0.17
-        ax.plot([r.onset_t7_q1, r.onset_t7_q3], [y1, y1], color=col, lw=5, alpha=0.45, solid_capstyle="round")
-        ax.plot(r.onset_t7_median, y1, "o", mfc="white", mec=col, mew=2, ms=9, zorder=3)
+        ax.plot([r.onset_t7_q1, r.onset_t7_q3], [y1, y1], color=col, lw=3.5, alpha=0.45, solid_capstyle="round")
+        ax.plot(r.onset_t7_median, y1, "o", mfc="white", mec=col, mew=1.5, ms=6, zorder=3)
         ax.plot([r.surge_ci_lo, r.surge_ci_hi], [y2, y2], color=col, lw=2, solid_capstyle="round")
-        ax.plot(r.surge_t, y2, "o", color=col, ms=9, mec="white", mew=1.2, zorder=3)
+        ax.plot(r.surge_t, y2, "o", color=col, ms=6, mec="white", mew=0.9, zorder=3)
         lab = f"{r.onset_t7_median:.1f} → {r.surge_t:.1f}℃"
-        ax.text(1.04, i, lab, transform=ax.get_yaxis_transform(), va="center", fontsize=12.5)
-    ax.text(1.04, 1.02, "시작 → 급증", transform=ax.transAxes, fontsize=12.5)
-    ax.set_yticks(range(len(d)), d["품목"], fontsize=14)
+        ax.text(1.04, i, lab, transform=ax.get_yaxis_transform(), va="center", fontsize=10.5)
+    ax.text(1.04, 1.02, "시작 → 급증", transform=ax.transAxes, fontsize=10.5)
+    ax.set_yticks(range(len(d)), d["품목"], fontsize=11)
     ax.set_xlim(*LADDER_XLIM)
-    ax.set_xlabel(XL, fontsize=13)
-    ax.tick_params(axis="x", labelsize=13)
-    ax.plot([], [], "o", mfc="white", mec="black", mew=2, ms=8, label="검색 시작 기온 (중앙값, 막대 = 10시즌 IQR)")
-    ax.plot([], [], "o", color="black", ms=8, label="검색 급증 기온 (가장 빠르게 느는 기온, 막대 = 95% CI)")
-    ax.legend(loc="upper left", fontsize=12.5, bbox_to_anchor=(0, -0.19), ncol=1)
-    fig.suptitle("아우터 사다리: 검색 시작 기온과 검색 급증 기온", fontsize=14)
+    ax.set_xlabel(XL, fontsize=10.5)
+    ax.tick_params(axis="x", labelsize=10.5)
+    ax.plot([], [], "o", mfc="white", mec="black", mew=2, ms=8, label="검색 시작 기온 (중앙값·10시즌 IQR)")
+    ax.plot([], [], "o", color="black", ms=8, label="검색 급증 기온 (추정값·95% CI)")
+    fig.legend(loc="upper center", fontsize=10.5, bbox_to_anchor=(0.5, 0.92), ncol=2)
+    fig.suptitle("아우터 사다리: 검색 시작 기온과 검색 급증 기온", fontsize=12)
     ax.grid(axis="y", visible=False)
     style.save(fig, "fig_outerwear_ladder")
 
