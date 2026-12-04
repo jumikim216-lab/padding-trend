@@ -20,12 +20,13 @@ MONTH_TICKS = [C.date_to_dos(f"2021-{m:02d}-01") for m in (7, 8, 9, 10, 11, 12)]
 
 def fig_timeseries(df: pd.DataFrame):
     """10년 시계열. 이중 y축 대신 위(기온)·아래(검색) 두 칸으로 나눈다(같은 x축)."""
-    fig, (a1, a2) = plt.subplots(2, 1, figsize=(6.8, 3.25), sharex=True, gridspec_kw={"height_ratios": [1, 1.3]})
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(6.8, 3.34), sharex=True, gridspec_kw={"height_ratios": [1, 1.3]})
     a1.plot(df.index, df["tavg"], color="#BBBBBB", lw=0.4, label="일평균기온")
     a1.plot(df.index, C.ma7_center(df["tavg"]), color=style.TEMP_COLOR, lw=0.9, label="7일 평균")
     a1.set_ylabel("기온 (℃)", fontsize=10)
     a1.set_title("서울 일평균기온과 아우터 검색지수, 2016-01-01 ~ 2026-11-30", fontsize=12)
-    a1.legend(loc="lower left", ncol=2, fontsize=10, frameon=True, framealpha=0.92, edgecolor="none")
+    a1.legend(loc="lower right", bbox_to_anchor=(1, 1.0), ncol=2, fontsize=10)
+    a1.set_title(a1.get_title(), y=1.32, fontsize=12)
     top = 0
     for it in ["패딩", "코트", "경량패딩"]:
         m = C.ma7_center(C.item_series(df, it))
@@ -44,7 +45,7 @@ def fig_timeseries(df: pd.DataFrame):
     a2.text(sp.index[0] + pd.Timedelta(days=45), top * 1.08,
             f"패딩 이상치 {len(sp)}일: 평균에서 제외",
             fontsize=10, va="center")
-    a2.legend(loc="upper right", ncol=3, fontsize=10, columnspacing=0.9, handlelength=1.6)
+    a2.legend(loc="lower right", bbox_to_anchor=(1, 1.0), ncol=3, fontsize=10, columnspacing=0.9, handlelength=1.6)
     for a in (a1, a2): a.tick_params(labelsize=10)
     a2.xaxis.set_major_locator(mdates.YearLocator()); a2.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
     a2.set_xlim(df.index.min(), df.index.max())

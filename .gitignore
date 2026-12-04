@@ -13,7 +13,11 @@ Thumbs.db
 .env
 *.key
 # run_all.py 가 다시 만드는 중간 결과 (headline_numbers.md 는 저장소에 포함)
-results/tables/
+results/tables/*
+!results/tables/md_calendar.csv
+!results/tables/md_calendar_selection_eval.csv
+!results/tables/thresholds.csv
+!results/tables/holdout_mae_table.csv
 results/summary.json
 # 배포용 압축 파일
 *.zip

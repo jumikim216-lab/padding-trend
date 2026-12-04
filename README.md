@@ -23,7 +23,7 @@
 | 머플러 | 13.5 | 10-25 | 12.5 (10.5~13.7) |
 | 롱패딩 | 12.6 | 10-30 | 9.6 (-1.0~10.8) |
 
-2016~2023년으로 규칙을 만들어 2024·2025년 검색 시작일을 예측했을 때 평균 오차는 **달력 규칙 9.2일, 기온 규칙 5.1일**이었습니다. 다만 10시즌 교차검증에서는 차이가 작았습니다(−0.6일, 95% CI −2.3~+1.0). 전체 숫자는 [`results/headline_numbers.md`](results/headline_numbers.md)에 있습니다.
+2016~2023년으로 규칙을 만들어 2024·2025년 검색 시작일을 예측했을 때 평균 절대오차는 **달력 규칙 9.22일, 결합 규칙 5.17일**이었습니다. 10시즌 교차검증(LOSO)에서는 각각 7.42일과 6.27일이었습니다. 결합−달력 차이는 −1.16일(시즌 부트스트랩 95% CI −2.66~+0.38일)이었습니다. 보고서의 운영 후보안은 9품목 모두 달력 창과 기온 신호를 함께 쓰는 결합 규칙입니다. 전체 숫자는 [핵심 결과](results/headline_numbers.md)에 있습니다.
 
 ## 따라 해 보기 (Google Colab, 설치 필요 없음)
 
@@ -36,18 +36,28 @@
 
 ## 내 컴퓨터에서 전체 분석 재현하기
 
-Python 3.12에서 확인했습니다.
+Python 3.12에서 확인했습니다. 저장소를 받은 뒤 아래 명령을 최상위 폴더에서 실행합니다.
+
+### 최초 환경 설정 (패키지 다운로드에 인터넷 필요)
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-python src/run_all.py              # 약 1~3분
+python -m pip install -r requirements.txt
 ```
 
-`results/headline_numbers.md`, `results/summary.json`, `results/tables/*.csv`, `figures/fig_*.png`가 다시 만들어집니다. 난수 시드가 고정되어 있어 같은 숫자가 나옵니다.
-표 6의 MD 캘린더(`results/tables/md_calendar.csv`)를 재생성하려면 저장소 루트에서 `python src/run_all.py`를 실행합니다.
-설명용 그림은 `python src/viz/<파일>.py`로 하나씩 다시 그릴 수 있습니다.
+### 동봉 자료로 분석 (설치 후 오프라인 실행)
+
+```bash
+python -I src/run_all.py             # 본 분석과 결과표·그림, 약 1~3분
+python -I src/robust/national_temp.py # ASOS 서울 vs 6도시 인구가중 기온
+```
+
+`run_all.py`는 `results/headline_numbers.md`, `results/summary.json`, `results/tables/*.csv`, `figures/fig_*.png`를 생성합니다. 고정 난수 시드로 계산합니다. 설명용 그림은 본 분석 뒤 `python -I src/viz/<파일>.py`로 다시 그릴 수 있습니다.
+
+보고서의 [코드 1]~[코드 3]은 동일한 세션에서 순서대로 실행합니다. [코드 3]은 [코드 1]의 분석 변수를 사용하고 [검색 급증 기온 결과표](results/tables/thresholds.csv)의 값과 대조합니다. 결과표를 직접 만들려면 [코드 3]에 앞서 `python -I src/run_all.py`를 실행하세요. 노트북의 4단계 예제는 0~3단계와 4단계의 LOWESS 계산 셀 실행 후 사용할 수 있습니다.
+
+[검증 오차 표](results/tables/holdout_mae_table.csv), [MD 캘린더](results/tables/md_calendar.csv), [규칙 선택 검증](results/tables/md_calendar_selection_eval.csv) 및 검색 급증 기온 결과표는 동봉했습니다.
 
 ## 폴더 구성
 
@@ -70,7 +80,7 @@ python src/run_all.py              # 약 1~3분
 * **검색량**: 네이버 데이터랩 검색어트렌드, 일간, 전체 성별·연령, 2016-01-01 ~ 2026-12-01. <https://datalab.naver.com>
   값은 조회 기간 최댓값을 100으로 둔 상대 비율이며 실제 검색 횟수가 아닙니다.
 * 교차확인용: Google Trends(주간), Meteostat·Open-Meteo 기온 (자세한 내용은 `data/README.md`).
-* 확장 점검용: 네이버 데이터랩 쇼핑인사이트(여성의류 > 아우터 > 패딩, 일간 클릭 지수, 2025-12-03 ~ 2026-11-30), 통계청 KOSIS 온라인쇼핑동향조사 의복 거래액(월별, 2017-01 ~ 2026-10), 기상청 ASOS 6개 도시 일자료(`data/raw/kma/kma_asos_daily_temperature.csv`). Google Trends 시도별·2004~2015년 자료는 요청 제한(HTTP 429)으로 받지 못했습니다.
+* 확장 점검용: 네이버 데이터랩 쇼핑인사이트(여성의류 > 아우터 > 패딩, 일간 클릭 지수, 2025-12-03 ~ 2026-11-30), 통계청 KOSIS 온라인쇼핑동향조사 의복 거래액(월별, 2017-01 ~ 2026-10), 기상청 ASOS 6개 도시 일자료(서울은 본 분석의 ASOS 108, 나머지 다섯 도시는 `data/raw/kma/kma_asos_daily_temperature.csv`). Google Trends 시도별·2004~2015년 자료는 요청 제한(HTTP 429)으로 받지 못했습니다.
 
 ## 라이선스와 이용 조건
 

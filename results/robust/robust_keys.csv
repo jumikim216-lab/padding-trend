@@ -1,10 +1,10 @@
 key,value
-nat_onset_diff_mean,0.8486712953660915
-nat_onset_diff_min,0.18528899604848803
-nat_onset_diff_max,1.2232536333802155
+nat_onset_diff_mean,0.46451007969995595
+nat_onset_diff_min,-0.37082914741142403
+nat_onset_diff_max,0.9324057330386495
 nat_onset_order_identical,1
-nat_surge_spearman,0.9833333333333333
-nat_surge_diff_mean,0.9111111111111097
+nat_surge_spearman,0.9958246164193105
+nat_surge_diff_mean,0.4444444444444444
 coat_odd_days,29
 coat_odd_days_mar_aug,27
 coat_seasons_onset_changed,0
@@ -14,3 +14,6 @@ pad_surge_min,10.8
 pad_surge_max,12.5
 long_surge_min,-1.0
 long_surge_max,9.7
+loso_onset_order_same,8
+nat_surge_diff_min,-0.10000000000000142
+nat_surge_diff_max,1.0

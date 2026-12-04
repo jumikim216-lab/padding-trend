@@ -1,17 +1,11 @@
-"""
-한계 2 점검: 서울 한 지점 기온 대신 '전국(6대 도시 인구가중) 기온'을 쓰면 결론이 바뀌는가?
-==========================================================================
-- 저장된 6개 도시의 일평균기온(2016-01-01~2026-11-30)을 우선 사용한다.
-- 자료가 없는 도시만 Open-Meteo 과거 기상 API(재분석 자료, 키 없음)에서 받는다.
-- Open-Meteo는 관측소(KMA ASOS)와 차이가 있으므로, '관측소 vs 재분석'이 아니라
-  같은 Open-Meteo 안에서 (i) 서울 vs (ii) 전국 가중평균을 비교한다(상대 비교).
-- 검색 시작 기온(onset30_t7 중앙값)과 급증 기온(LOWESS 기울기 최대)을 src/analysis 의 같은 함수로 다시 계산.
-- 검색 시작 '날짜'는 검색 자료만으로 정해지므로 기온 자료를 바꿔도 변하지 않는다(코드로 확인).
-실행: .venv/bin/python -I src/robust/national_temp.py   (프로젝트 최상위에서)
-도시별 캐시(results/robust/raw/) 또는 동봉 openmeteo_6city_daily.csv에서 읽으면 오프라인으로 실행된다.
+"""서울과 6도시 인구가중 일평균기온으로 검색 시작·급증 기온을 비교한다.
+
+기본 실행은 동봉 ASOS 관측값을 사용한다. --source openmeteo는 이전 재분석 비교를 재현한다.
+실행: .venv/bin/python -I src/robust/national_temp.py
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -89,6 +83,9 @@ def results_with(df_base, tavg: pd.Series, label: str):
         g = full[full.item == item]
         d = T.rising_data(st, item)
         surge = T.lowess_summaries(*T.lowess_curve(d["t7"].values, d["level"].values))[1]
+        if label.startswith("ASOS"):
+            # The LOWESS grid has 0.1 °C resolution. Treat identical grid points as ties.
+            surge = round(surge, 1)
         rows.append({"item": item, f"onset_t7_median_{label}": float(g.onset30_t7.median()),
                      f"surge_t_{label}": surge})
     # 시즌별로 '시작 기온이 높은 품목 = 먼저'로 순위를 매겨 Kendall W (기온 기준 순서의 일관성)
@@ -97,57 +94,85 @@ def results_with(df_base, tavg: pd.Series, label: str):
     return pd.DataFrame(rows).set_index("item"), on, W
 
 
-def main():
+def asos_cities(base):
+    """서울 108은 본 분석과 같은 관측값, 나머지는 동봉 5개 지점 관측값."""
+    path = ROOT / "data/raw/kma/kma_asos_daily_temperature.csv"
+    station_city = {159: "부산", 112: "인천", 143: "대구", 133: "대전", 156: "광주"}
+    records = pd.read_csv(path, encoding="utf-8-sig", parse_dates=["일시"])
+    records = records[records["지점"].isin(station_city) & records["일시"].isin(base.index)]
+    cities = records.pivot(index="일시", columns="지점", values="평균기온(°C)").rename(columns=station_city)
+    cities = cities.reindex(index=base.index).assign(서울=base["tavg"])
+    cities = cities.reindex(columns=CITIES)
+    if cities.isna().any().any():
+        raise ValueError("분석 기간의 6도시 ASOS 일평균기온에 결측값이 있습니다.")
+    return cities
+
+
+def openmeteo_cities():
     RAW.mkdir(parents=True, exist_ok=True)
     bundled = (pd.read_csv(BUNDLED, parse_dates=["date"]).set_index("date")
                if BUNDLED.is_file() else pd.DataFrame())
-    temps = pd.DataFrame({name: fetch_city(name, lat, lon, bundled)
-                          for name, (lat, lon) in CITIES.items()})
-    w = pd.Series(POP_2020_10K, dtype=float); w = w / w.sum()
-    temps["전국_인구가중"] = (temps[list(CITIES)] * w).sum(axis=1)
-    temps["전국_동일가중"] = temps[list(CITIES)].mean(axis=1)
-    temps.round(3).to_csv(BUNDLED, encoding="utf-8-sig")
+    return pd.DataFrame({name: fetch_city(name, lat, lon, bundled)
+                         for name, (lat, lon) in CITIES.items()})
 
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", choices=["asos", "openmeteo"], default="asos")
+    source = parser.parse_args().source
     base = C.load_daily()
-    # 점검: 우리가 받은 Open-Meteo 서울이 기존 merged_naver.csv 의 tavg_openmeteo 와 같은가
-    chk = (temps["서울"].reindex(base.index) - base["tavg_openmeteo"]).abs().max()
+    if source == "asos":
+        temps = asos_cities(base)
+        prefix, file_prefix = "ASOS", "asos_"
+    else:
+        temps = openmeteo_cities()
+        prefix, file_prefix = "OM", ""
+    w = pd.Series(POP_2020_10K, dtype=float)
+    w = w / w.sum()
+    temps["전국_인구가중"] = (temps[list(CITIES)] * w).sum(axis=1, min_count=len(CITIES))
+    temps["전국_동일가중"] = temps[list(CITIES)].mean(axis=1, skipna=False)
+    if source == "openmeteo":
+        temps.round(3).to_csv(BUNDLED, encoding="utf-8-sig")
 
-    variants = {"KMA서울": base["tavg"], "OM서울": temps["서울"],
-                "OM전국가중": temps["전국_인구가중"], "OM전국동일": temps["전국_동일가중"]}
+    seoul, weighted, equal = (f"{prefix}{label}" for label in ("서울", "전국가중", "전국동일"))
+    variants = {seoul: temps["서울"], weighted: temps["전국_인구가중"], equal: temps["전국_동일가중"]}
+    if source == "openmeteo":
+        variants = {"KMA서울": base["tavg"], **variants}
     res, ons, Ws = {}, {}, {}
     for k, s in variants.items():
         res[k], ons[k], Ws[k] = results_with(base, s, k)
     tab = pd.concat(res.values(), axis=1)
     # 시작 '날짜'가 기온 자료와 무관한지 확인
-    same_dates = all(ons["OM서울"]["onset30_dos"].equals(ons[k]["onset30_dos"]) for k in ons)
+    same_dates = all(ons[seoul]["onset30_dos"].equals(ons[k]["onset30_dos"]) for k in ons)
 
     for kind in ["onset_t7_median", "surge_t"]:
-        tab[f"{kind}_diff_national_minus_seoul"] = tab[f"{kind}_OM전국가중"] - tab[f"{kind}_OM서울"]
-        tab[f"{kind}_diff_equalw_minus_seoul"] = tab[f"{kind}_OM전국동일"] - tab[f"{kind}_OM서울"]
+        tab[f"{kind}_diff_national_minus_seoul"] = tab[f"{kind}_{weighted}"] - tab[f"{kind}_{seoul}"]
+        tab[f"{kind}_diff_equalw_minus_seoul"] = tab[f"{kind}_{equal}"] - tab[f"{kind}_{seoul}"]
         for k in variants:
             tab[f"{kind}_rank_{k}"] = tab[f"{kind}_{k}"].rank(ascending=False, method="min").astype(int)
-    tab = tab.loc[tab["onset_t7_median_rank_OM서울"].sort_values().index]
-    tab.round(2).to_csv(OUT / "national_vs_seoul_by_item.csv", encoding="utf-8-sig")
+    tab = tab.loc[tab[f"onset_t7_median_rank_{seoul}"].sort_values().index]
+    tab.round(2).to_csv(OUT / f"{file_prefix}national_vs_seoul_by_item.csv", encoding="utf-8-sig")
 
-    summ = {"openmeteo_seoul_matches_existing_tavg_openmeteo_maxabs": float(chk),
-            "onset_dates_identical_across_temperature_sources": bool(same_dates),
+    summ = {"onset_dates_identical_across_temperature_sources": bool(same_dates),
             "weights_pop2020_10k": POP_2020_10K,
             "weights_normalised": w.round(4).to_dict()}
+    if source == "openmeteo":
+        chk = (temps["서울"].reindex(base.index) - base["tavg_openmeteo"]).abs().max()
+        summ["openmeteo_seoul_matches_existing_tavg_openmeteo_maxabs"] = float(chk)
     for kind in ["onset_t7_median", "surge_t"]:
         d = tab[f"{kind}_diff_national_minus_seoul"]
-        rho, _ = stats.spearmanr(tab[f"{kind}_OM서울"], tab[f"{kind}_OM전국가중"])
-        rho_eq, _ = stats.spearmanr(tab[f"{kind}_OM서울"], tab[f"{kind}_OM전국동일"])
+        rho, _ = stats.spearmanr(tab[f"{kind}_{seoul}"], tab[f"{kind}_{weighted}"])
+        rho_eq, _ = stats.spearmanr(tab[f"{kind}_{seoul}"], tab[f"{kind}_{equal}"])
         summ[kind] = {
             "diff_mean": float(d.mean()), "diff_min": float(d.min()), "diff_max": float(d.max()),
             "spearman_seoul_vs_national": float(rho), "spearman_seoul_vs_equalweight": float(rho_eq),
-            "order_OM서울": list(tab[f"{kind}_OM서울"].sort_values(ascending=False).index),
-            "order_OM전국가중": list(tab[f"{kind}_OM전국가중"].sort_values(ascending=False).index),
-            "order_identical": bool(list(tab[f"{kind}_OM서울"].sort_values(ascending=False).index)
-                                    == list(tab[f"{kind}_OM전국가중"].sort_values(ascending=False).index)),
+            f"order_{seoul}": list(tab[f"{kind}_{seoul}"].sort_values(ascending=False).index),
+            f"order_{weighted}": list(tab[f"{kind}_{weighted}"].sort_values(ascending=False).index),
+            "order_identical": tab[f"{kind}_rank_{seoul}"].equals(tab[f"{kind}_rank_{weighted}"]),
         }
     summ["kendall_W_onset_temperature_ranks"] = {k: round(v, 4) for k, v in Ws.items()}
     # 날짜 기준 Kendall W 는 기온과 무관 → 본 분석 값 그대로
-    (OUT / "national_vs_seoul_summary.json").write_text(json.dumps(summ, ensure_ascii=False, indent=2))
+    (OUT / f"{file_prefix}national_vs_seoul_summary.json").write_text(json.dumps(summ, ensure_ascii=False, indent=2))
     print(tab.round(2).to_string()); print(json.dumps(summ, ensure_ascii=False, indent=1))
 
 

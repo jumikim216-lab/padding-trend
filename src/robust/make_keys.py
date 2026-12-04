@@ -1,7 +1,7 @@
 """results/robust 의 요약 JSON → 보고서 자리표시자용 key,value 표(results/robust/robust_keys.csv)."""
 import json, pathlib, csv
 R = pathlib.Path(__file__).resolve().parents[2] / "results" / "robust"
-n = json.loads((R / "national_vs_seoul_summary.json").read_text())
+n = json.loads((R / "asos_national_vs_seoul_summary.json").read_text())
 c = json.loads((R / "coat_and_loso_summary.json").read_text())
 L = c["loso"]["by_item"]
 rows = {
