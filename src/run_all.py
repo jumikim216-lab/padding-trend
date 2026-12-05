@@ -58,7 +58,7 @@ def temperature_source() -> dict:
 def verdicts(R: dict, ctx: dict) -> dict:
     """가설 판정. 규칙을 코드로 적어 두어 숫자가 바뀌면 판정도 자동으로 따라 바뀐다."""
     h1 = R["H1"]["onset30_dos"]
-    v1 = ("채택" if h1["p_perm"] < 0.05 and h1["spearman_medianrank_vs_expected"] >= 0.8 else
+    v1 = ("순서 경향 지지(해마다 완전 동일은 불성립)" if h1["p_perm"] < 0.05 and h1["spearman_medianrank_vs_expected"] >= 0.8 else
           "부분채택" if h1["p_perm"] < 0.05 else "기각")
     h2 = R["H2"]
     # H2: (1) 꺾인선이 직선보다 나음(재표집 F, Holm) (2) 품목 간 급증 기온 차이(CI 안 겹치는 쌍이 절반 이상)
